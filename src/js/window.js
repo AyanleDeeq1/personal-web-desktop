@@ -1,5 +1,6 @@
 export class Window {
-  constructor (title) {
+  constructor (title, onclose) {
+    this.onclose = onclose
     // created the window elements
     this.windowContainer = document.createElement('div')
     this.windowContainer.className = 'window-container'
@@ -15,9 +16,25 @@ export class Window {
     this.windowContentE.className = 'window-content'
     // create the whole window
     this.windowContainer.append(this.titlebar, this.windowContentE)
+
+    this.closeBtn.addEventListener('click', () => {
+      this.closeWindow()
+    })
   }
 
   showWindow (parentE) {
     parentE.appendChild(this.windowContainer)
+  }
+
+  updatePosition (x) {
+    this.windowContainer.style.left = 400 + x + 'px'
+    this.windowContainer.style.top = 300 + x + 'px'
+  }
+
+  closeWindow () {
+    this.windowContainer.remove()
+    if (this.onclose) {
+      this.onclose()
+    }
   }
 }
