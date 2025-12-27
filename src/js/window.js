@@ -1,6 +1,7 @@
 export class Window {
-  constructor (title, onclose) {
+  constructor (title, onclose, onfocus) {
     this.onclose = onclose
+    this.onfocus = onfocus
     // created the window elements
     this.windowContainer = document.createElement('div')
     this.windowContainer.className = 'window-container'
@@ -20,21 +21,46 @@ export class Window {
     this.closeBtn.addEventListener('click', () => {
       this.closeWindow()
     })
+    this.windowContainer.addEventListener('mousedown', () => {
+      if (this.onfocus) {
+        this.onfocus()
+      }
+    })
   }
 
+  /**
+   * function that reders window
+   * @param {HTMLElement} parentE desktop content area
+   */
   showWindow (parentE) {
     parentE.appendChild(this.windowContainer)
   }
 
-  updatePosition (x) {
-    this.windowContainer.style.left = 400 + x + 'px'
-    this.windowContainer.style.top = 300 + x + 'px'
+  /**
+   * the position to append the window
+   * @param {number} x top
+   * @param {number} y left
+   */
+  updatePosition (x, y) {
+    this.windowContainer.style.left = x + 'px'
+    this.windowContainer.style.top = y + 'px'
   }
 
+  /**
+   * fucntion that close window and nofity desktop
+   */
   closeWindow () {
     this.windowContainer.remove()
     if (this.onclose) {
       this.onclose()
     }
+  }
+
+  /**
+   * function that set the index number
+   * @param {number} num Z-index number
+   */
+  setZIndex (num) {
+    this.windowContainer.style.zIndex = num
   }
 }
