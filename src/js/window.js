@@ -9,10 +9,11 @@ export class Window {
     this.titleEl.innerText = title
     this.closeBtn = document.createElement('button')
     this.closeBtn.innerText = 'X'
+    // create title bar
     this.titlebar.append(this.titleEl, this.closeBtn)
-
     this.windowContentE = document.createElement('div')
     this.windowContentE.className = 'window-content'
+    // create the whole window
     this.windowContainer.append(this.titlebar, this.windowContentE)
   }
 
