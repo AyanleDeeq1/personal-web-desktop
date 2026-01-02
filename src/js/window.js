@@ -1,10 +1,12 @@
 export class Window {
-  constructor (title, onclose, onfocus) {
+  constructor (title, onclose, onfocus, ondragg) {
     this.onclose = onclose
     this.onfocus = onfocus
+    this.ondragg = ondragg
     // created the window elements
     this.windowContainer = document.createElement('div')
     this.windowContainer.className = 'window-container'
+    this.windowContainer.draggable = true
     this.titlebar = document.createElement('div')
     this.titlebar.className = 'title-bar'
     this.titleEl = document.createElement('span')
@@ -18,12 +20,33 @@ export class Window {
     // create the whole window
     this.windowContainer.append(this.titlebar, this.windowContentE)
 
+    // remove show gost when dragging
+    const transparentDragImage = document.createElement('div')
+    transparentDragImage.style.width = '1px'
+    transparentDragImage.style.height = '1px'
+    transparentDragImage.style.opacity = '0'
+    transparentDragImage.style.position = 'fixed'
+    transparentDragImage.style.top = '-1000px'
+    document.body.appendChild(transparentDragImage)
+  
     this.closeBtn.addEventListener('click', () => {
       this.closeWindow()
     })
     this.windowContainer.addEventListener('mousedown', () => {
       if (this.onfocus) {
         this.onfocus()
+      }
+    })
+
+    // add drag events
+    this.windowContainer.addEventListener('dragstart', (event) => {
+      console.log('dragg start')
+      event.dataTransfer.setData('text/plain', '')
+
+      // Hide browser drag ghost
+      event.dataTransfer.setDragImage(transparentDragImage, 0, 0)
+      if (this.ondragg) {
+        this.ondragg(this, event)
       }
     })
   }
