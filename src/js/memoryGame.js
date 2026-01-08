@@ -1,88 +1,153 @@
 export class MemoryGame {
-    constructor () {
+  constructor () {
     this.title = 'Memery Game'
     this.AppContentE = document.createElement('div')
     this.AppContentE.className = 'app-content'
+    this.resultE = document.createElement('div')
+    this.resultE.className = 'result-section'
     this.cards = []
-    this.cardValues = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5 ,6, 6, 7, 7, 8, 8]
+    this.cardValues = [
+      {key: 'trumpet', img: '/cards/trumpet.png'},
+      {key: 'trumpet', img: '/cards/trumpet.png'},
+      {key: 'bicycle', img: '/cards/bicycle.png'},
+      {key: 'bicycle', img: '/cards/bicycle.png'},
+      {key: 'cap', img: '/cards/cap.png'},
+      {key: 'cap', img: '/cards/cap.png'},
+      {key: 'couple', img: '/cards/couple.png'},
+      {key: 'couple', img: '/cards/couple.png'},
+      {key: 'microphone', img: '/cards/microphone.png'},
+      {key: 'microphone', img: '/cards/microphone.png'},
+      {key: 'ping-pong', img: '/cards/ping-pong.png'},
+      {key: 'ping-pong', img: '/cards/ping-pong.png'},
+      {key: 'ribbon', img: '/cards/ribbon.png'},
+      {key: 'ribbon', img: '/cards/ribbon.png'},
+      {key: 'sos', img: '/cards/sos.png'},
+      {key: 'sos', img: '/cards/sos.png'}
+    ]
     this.flippedCards = []
     this.lock = false
-    }
+  }
 
-    startGame () {
-        this.gameBoard = document.createElement('div')
-        this.gameBoard.className = 'game-board'
-        const SIZE = 16
-        this.gameBoardItems = null
-        let card = null
-        for (let i = 0; i < SIZE; i++) {
-             const card = document.createElement('button')
-             card.className = 'game-board-items'
-             card.textContent = '?'
-             card.addEventListener('click', () => {
-                console.log(this.flippedCards.length)
-                console.log(this.lock)
-                if (this.flippedCards.length === 2) {
-                    this.lock = true
-                    this.compare(this.flippedCards)
-                    this.flippedCards = []
-                    this.lock = false
-                }
-                if (this.lock) {
-                    return
-                }
-                this.flipCard(card)
-                this.flippedCards.push(card)
-             }) 
-             this.cards.push(card)
-             this.gameBoard.append(card)
-            
-        }
-        this.AppContentE.append(this.gameBoard)
-        const shuffled = this.prepareCardValues()
-        this.assignValuesToCard(shuffled)
+  startGame () {
+    this.gameBoard = document.createElement('div')
+    this.gameBoard.className = 'game-board'
+    this.tries = document.createElement('h4')
+    this.result = document.createElement('h4')
+    let resultCount = 0
+    let triesCount = 0
+    this.result.innerText = 'Result: ' + resultCount
+    this.tries.innerText = 'tries: ' + triesCount
+    const SIZE = 16
+    this.gameBoardItems = null
+    for (let i = 0; i < SIZE; i++) {
+      const card = document.createElement('button')
+      card.className = 'cards'
+      const backOfCardImg = document.createElement('img')
+      backOfCardImg.src = 'cards/fisheye.png'
+      backOfCardImg.className = 'backside-card'
+      card.appendChild(backOfCardImg)
+      card.addEventListener('click', () => {
         console.log(this.flippedCards.length)
         console.log(this.lock)
-
-    }
-
-    prepareCardValues () {
-        let arrayIndex = this.cardValues.length
-        let shuffledArray = Array.from(this.cardValues)
-        while (arrayIndex !== 0) {
-            const randIndex = Math.floor(Math.random() * arrayIndex)
-            arrayIndex--
-            [shuffledArray[arrayIndex], shuffledArray[randIndex]] = [shuffledArray[randIndex], shuffledArray[arrayIndex]]
+        if (this.lock) {
+          return
         }
-        return shuffledArray
-    }
-
-    assignValuesToCard (shuffledArray) {
-        for (let i = 0; i < this.cards.length; i++) {
-            this.cards[i].dataset.value = shuffledArray[i]
+        this.flipCard(card)
+        this.flippedCards.push(card)
+        if (this.flippedCards.length === 2) {
+          triesCount += 1
+          this.tries.innerText = 'tries: ' + triesCount
+          this.lock = true
+          const matchs = this.compare(this.flippedCards)
+          console.log("matches: ", matchs)
+          if (matchs) {
+            this.deactivateCArd(this.flippedCards)
+            this.flippedCards = []
+            this.lock = false
+            resultCount += 1
+            this.result.innerText = 'Result: ' + resultCount
+          }
+          else {
+            setTimeout(() => {
+              this.flipBack(this.flippedCards)
+              this.flippedCards = []
+              this.lock = false
+            }, 2000)
+          }
         }
+      })
+
+      this.cards.push(card)
+      this.gameBoard.append(card)
     }
+    this.resultE.append(this.result, this.tries)
+    this.AppContentE.append(this.gameBoard, this.resultE)
+    const shuffled = this.prepareCardValues()
+    this.assignValuesToCard(shuffled)
+    console.log(this.flippedCards.length)
+    console.log(this.lock)
+  }
 
-    flipCard(card) {
-        card.textContent = card.dataset.value
+  prepareCardValues () {
+    let arrayIndex = this.cardValues.length
+    console.log("the number of  objects: ", arrayIndex)
+    const shuffledArray = Array.from(this.cardValues)
+    while (arrayIndex !== 0) {
+      const randIndex = Math.floor(Math.random() * arrayIndex)
+      arrayIndex--
+      [shuffledArray[arrayIndex], shuffledArray[randIndex]] = [shuffledArray[randIndex], shuffledArray[arrayIndex]]
     }
+    return shuffledArray
+  }
 
-    lockBoord () {
-        this.lock = true
+  assignValuesToCard (shuffledArray) {
+    for (let i = 0; i < this.cards.length; i++) {
+      this.cards[i].dataset.key= shuffledArray[i].key
+      console.log('sdfsdasdf: ',this.cards[i].dataset.key= shuffledArray[i].key)
+      this.cards[i].dataset.img = shuffledArray[i].img
     }
+  }
 
-    compare (flipCard) {
-        const valueOfCard1 = flipCard[0].dataset.value
-        const valueOfCard2= flipCard[1].dataset.value
-        console.log(valueOfCard1)
-        console.log(valueOfCard2)
+  flipCard (card) {
+    card.innerHTML = ''
+    const img = document.createElement('img')
+    img.src = card.dataset.img
+    img.alt = card.dataset.key
+    img.className = 'card-image'
+    card.appendChild(img)
+  }
 
-        if (valueOfCard1 === valueOfCard2) {
-            console.log('matched')
-            return true
-        }
-        console.log('not match')
-        return false
+  lockBoord () {
+    this.lock = true
+  }
 
+  compare (flipCard) {
+    const valueOfCard1 = flipCard[0].dataset.key
+
+    const valueOfCard2 = flipCard[1].dataset.key
+    console.log(valueOfCard1)
+    console.log(valueOfCard2)
+
+    if (valueOfCard1 === valueOfCard2) {
+      console.log('matched')
+      return true
     }
+    console.log('not match')
+    return false
+  }
+
+  flipBack (flipCards) {
+    flipCards.forEach(card => {
+      card.innerHTML = ''
+      const backImg = document.createElement('img')
+      backImg.src = '/cards/fisheye.png'
+      backImg.className = 'backside-card'
+      card.appendChild(backImg)
+    });
+  }
+
+  deactivateCArd (matchedCard) {
+    matchedCard[0].disabled = true
+    matchedCard[1].disabled = true
+  }
 }
