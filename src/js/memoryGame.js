@@ -1,3 +1,4 @@
+
 export class MemoryGame {
   constructor () {
     this.title = 'Memery Game'
@@ -42,6 +43,7 @@ export class MemoryGame {
     for (let i = 0; i < SIZE; i++) {
       const card = document.createElement('button')
       card.className = 'cards'
+      card.dataset.index = i
       const backOfCardImg = document.createElement('img')
       backOfCardImg.src = 'cards/fisheye.png'
       backOfCardImg.className = 'backside-card'
@@ -82,6 +84,7 @@ export class MemoryGame {
     }
     this.resultE.append(this.result, this.tries)
     this.AppContentE.append(this.gameBoard, this.resultE)
+    this.keyBoardFocus()
     const shuffled = this.prepareCardValues()
     this.assignValuesToCard(shuffled)
     console.log(this.flippedCards.length)
@@ -150,4 +153,79 @@ export class MemoryGame {
     matchedCard[0].disabled = true
     matchedCard[1].disabled = true
   }
+  
+  focusOnFirstCArd () {
+    this.cards[0].focus()
+  }
+
+  keyBoardFocus () {
+    this.gameBoard.addEventListener('keydown', (e) => {
+      console.log(e)
+      const arrow = e.key
+      switch (arrow) {
+        case 'ArrowUp':
+          this.moveUpp()
+          break
+        case 'ArrowDown':
+          this.moveDown()
+          break
+        case 'ArrowRight':
+          this.moveRight()
+          break
+        case 'ArrowLeft':
+          this.moveLeft()
+          break
+        default:
+      }
+
+    })
+  }
+
+  moveUpp () {
+    const index = Number(document.activeElement.dataset.index)
+    console.log(typeof(index))
+    let  upIndex = null
+    if (index === 0) {
+      return
+    } else {
+      upIndex = index - 4
+    }
+    this.cards[upIndex].focus()
+  }
+
+  moveDown () {
+    const index = document.activeElement.dataset.index
+    console.log(index)
+    const downIndex = Number(index) + 4
+    if (downIndex > 15) {
+      return
+    } else {
+      this.cards[downIndex].focus()
+    }
+  }
+
+  moveRight () {
+    const index = Number(document.activeElement.dataset.index)
+    let rightIndex = null
+    console.log(index)
+    if ( index % 4 ===  3) {
+      return
+    } else {
+      rightIndex = index + 1
+    }
+    this.cards[rightIndex].focus()
+  }
+
+  moveLeft () {
+    const index = Number(document.activeElement.dataset.index)
+    console.log(index)
+    let leftIndex = null
+    if (index % 4 === 0) {
+      return
+    } else {
+      leftIndex = index - 1
+    }
+    this.cards[leftIndex].focus()
+  }
+
 }
