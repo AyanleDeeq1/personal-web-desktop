@@ -6,7 +6,11 @@ export class MemoryGame {
     this.AppContentE.className = 'app-content'
     this.resultE = document.createElement('div')
     this.resultE.className = 'result-section'
+    this.highScoreE = document.createElement('div')
+    this.highScoreE.className = 'High-score'
+    this.highScoreE.hidden = true
     this.cards = []
+    this.gameFinished = false
     this.cardValues = [
       {key: 'trumpet', img: '/cards/trumpet.png'},
       {key: 'trumpet', img: '/cards/trumpet.png'},
@@ -34,6 +38,7 @@ export class MemoryGame {
     this.gameBoard.className = 'game-board'
     this.tries = document.createElement('h4')
     this.result = document.createElement('h4')
+    let highscoreSection = null
     let resultCount = 0
     let triesCount = 0
     this.result.innerText = 'Result: ' + resultCount
@@ -45,7 +50,7 @@ export class MemoryGame {
       card.className = 'cards'
       card.dataset.index = i
       const backOfCardImg = document.createElement('img')
-      backOfCardImg.src = 'cards/fisheye.png'
+      backOfCardImg.src = '/cards/fisheye.png'
       backOfCardImg.className = 'backside-card'
       card.appendChild(backOfCardImg)
       card.addEventListener('click', () => {
@@ -54,6 +59,7 @@ export class MemoryGame {
         if (this.lock) {
           return
         }
+        
         this.flipCard(card)
         this.flippedCards.push(card)
         if (this.flippedCards.length === 2) {
@@ -68,13 +74,23 @@ export class MemoryGame {
             this.lock = false
             resultCount += 1
             this.result.innerText = 'Result: ' + resultCount
+            this.gameComplited(resultCount)
+            if (this.gameFinished) {
+              console.log('Game over')
+              this.addToLocalStrogate(triesCount)
+              const top = this.getItemsFromLocalStorage()
+              console.log(top)
+              this.handleGameCompliete(top, this.highScoreE)
+            } else {
+              this.focusRandomCard()
+            }
           }
           else {
             setTimeout(() => {
               this.flipBack(this.flippedCards)
               this.flippedCards = []
               this.lock = false
-            }, 2000)
+            }, 1000)
           }
         }
       })
@@ -83,7 +99,7 @@ export class MemoryGame {
       this.gameBoard.append(card)
     }
     this.resultE.append(this.result, this.tries)
-    this.AppContentE.append(this.gameBoard, this.resultE)
+    this.AppContentE.append(this.gameBoard, this.resultE, this.highScoreE)
     this.keyBoardFocus()
     const shuffled = this.prepareCardValues()
     this.assignValuesToCard(shuffled)
@@ -213,6 +229,9 @@ export class MemoryGame {
     } else {
       rightIndex = index + 1
     }
+    if (this.cards[rightIndex].disabled) {
+      rightIndex = rightIndex + 1
+    }
     this.cards[rightIndex].focus()
   }
 
@@ -225,7 +244,69 @@ export class MemoryGame {
     } else {
       leftIndex = index - 1
     }
+     if (this.cards[leftIndex].disabled) {
+      leftIndex = leftIndex - 1
+    }
     this.cards[leftIndex].focus()
+  }
+
+  focusRandomCard () {
+    const index = this.cards.length
+    let randIndex = Math.floor(Math.random() * index)
+    while (this.cards[randIndex].disabled === true) {
+      randIndex = Math.floor(Math.random() * index)
+      console.log('random:',randIndex)
+    }
+    this.cards[randIndex].focus()
+  }
+
+  gameComplited (resultCount) {
+    if (resultCount === 8) {
+      this.gameFinished = true
+    }
+  }
+
+  addToLocalStrogate (tries) {
+    let  items = JSON.parse(localStorage.getItem('highscore'))
+    if (items === null) {
+      items = []
+    }
+
+    items.push (tries)
+    const topFive = items.sort((a,b) => a - b).slice(0, 5)
+    localStorage.setItem('highscore', JSON.stringify(topFive))
+  }
+
+  getItemsFromLocalStorage () {
+    const items = localStorage.getItem('highscore')
+    if (items === null) {
+      return []
+    }
+    return JSON.parse(items)
+  }
+
+  handleGameCompliete (tries, highscoreE) {
+    highscoreE.hidden = false
+    const highSCoreHeadLine = document.createElement('h2')
+    highSCoreHeadLine.innerText = 'highsocre'
+    const table = document.createElement('table')
+    const tHeade = document.createElement('th')
+    const tr1 = document.createElement('tr')
+    const tData1 = document.createElement('td')
+    tData1.innerText = '#'
+    const tData2 = document.createElement('td')
+    tData2.innerText = 'number of tries'
+    const tr2 = document.createElement('tr')
+    const tData3 = document.createElement('td')
+    tData1.innerText = '#'
+    const tData4 = document.createElement('td')
+    tData2.innerText = tries
+    tr1.append(tData1, tData2)
+    tr2.append(tData3, tData4)
+    table.append(tr1,tr2)
+    const backToPlay = document.createElement('button')
+    backToPlay.innerText = 'Play again'
+    highscoreE.append(highSCoreHeadLine,table, backToPlay)
   }
 
 }
