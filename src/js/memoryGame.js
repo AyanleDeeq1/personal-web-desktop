@@ -49,10 +49,15 @@ export class MemoryGame {
       const card = document.createElement('button')
       card.className = 'cards'
       card.dataset.index = i
+
       const backOfCardImg = document.createElement('img')
       backOfCardImg.src = '/cards/fisheye.png'
-      backOfCardImg.className = 'backside-card'
-      card.appendChild(backOfCardImg)
+      backOfCardImg.className = 'card-backside-img'
+
+      const frontCardImage = document.createElement('img')
+      frontCardImage.className = 'card-front-img'
+
+      card.append(backOfCardImg, frontCardImage)
       card.addEventListener('click', () => {
         console.log(this.flippedCards.length)
         console.log(this.lock)
@@ -72,6 +77,7 @@ export class MemoryGame {
             this.deactivateCArd(this.flippedCards)
             this.flippedCards = []
             this.lock = false
+            this.focusRandomCard()
             resultCount += 1
             this.result.innerText = 'Result: ' + resultCount
             this.gameComplited(resultCount)
@@ -81,8 +87,6 @@ export class MemoryGame {
               const top = this.getItemsFromLocalStorage()
               console.log(top)
               this.handleGameCompliete(top, this.highScoreE)
-            } else {
-              this.focusRandomCard()
             }
           }
           else {
@@ -121,19 +125,18 @@ export class MemoryGame {
 
   assignValuesToCard (shuffledArray) {
     for (let i = 0; i < this.cards.length; i++) {
-      this.cards[i].dataset.key= shuffledArray[i].key
-      console.log('sdfsdasdf: ',this.cards[i].dataset.key= shuffledArray[i].key)
-      this.cards[i].dataset.img = shuffledArray[i].img
-    }
+    const card = this.cards[i]
+    card.dataset.key = shuffledArray[i].key
+    card.dataset.img = shuffledArray[i].img
+
+    const frontImg = card.querySelector('.card-front-img')
+    frontImg.src = shuffledArray[i].img
+    frontImg.alt = shuffledArray[i].key
   }
+}
 
   flipCard (card) {
-    card.innerHTML = ''
-    const img = document.createElement('img')
-    img.src = card.dataset.img
-    img.alt = card.dataset.key
-    img.className = 'card-image'
-    card.appendChild(img)
+    card.classList.add('flipped')
   }
 
   lockBoord () {
@@ -156,13 +159,7 @@ export class MemoryGame {
   }
 
   flipBack (flipCards) {
-    flipCards.forEach(card => {
-      card.innerHTML = ''
-      const backImg = document.createElement('img')
-      backImg.src = '/cards/fisheye.png'
-      backImg.className = 'backside-card'
-      card.appendChild(backImg)
-    });
+    flipCards.forEach(card => card.classList.remove('flipped'))
   }
 
   deactivateCArd (matchedCard) {
@@ -196,68 +193,58 @@ export class MemoryGame {
 
     })
   }
+  move(delta) {
+  const cols = 4
+  const n = this.cards.length
+
+  const index = Number(document.activeElement?.dataset?.index)
+  if (!Number.isFinite(index)) return
+
+  const startRow = Math.floor(index / cols)
+  let i = index + delta
+
+  // 1) try to move in the intended direction
+  while (i >= 0 && i < n) {
+    // prevent wrapping for left/right
+    if ((delta === 1 || delta === -1) && Math.floor(i / cols) !== startRow) break
+
+    if (!this.cards[i].disabled) {
+      this.cards[i].focus()
+      return
+    }
+    i += delta
+  }
+
+  // 2) fallback: focus the next enabled card anywhere (prevents "stuck")
+  for (let step = 1; step <= n; step++) {
+    const j = (index + step) % n
+    if (!this.cards[j].disabled) {
+      this.cards[j].focus()
+      return
+    }
+  }
+}
 
   moveUpp () {
-    const index = Number(document.activeElement.dataset.index)
-    console.log(typeof(index))
-    let  upIndex = null
-    if (index === 0) {
-      return
-    } else {
-      upIndex = index - 4
-    }
-    this.cards[upIndex].focus()
+    this.move(-4)
   }
 
   moveDown () {
-    const index = document.activeElement.dataset.index
-    console.log(index)
-    const downIndex = Number(index) + 4
-    if (downIndex > 15) {
-      return
-    } else {
-      this.cards[downIndex].focus()
-    }
+    this.move(4)
   }
 
   moveRight () {
-    const index = Number(document.activeElement.dataset.index)
-    let rightIndex = null
-    console.log(index)
-    if ( index % 4 ===  3) {
-      return
-    } else {
-      rightIndex = index + 1
-    }
-    if (this.cards[rightIndex].disabled) {
-      rightIndex = rightIndex + 1
-    }
-    this.cards[rightIndex].focus()
+    this.move(1)
   }
 
   moveLeft () {
-    const index = Number(document.activeElement.dataset.index)
-    console.log(index)
-    let leftIndex = null
-    if (index % 4 === 0) {
-      return
-    } else {
-      leftIndex = index - 1
-    }
-     if (this.cards[leftIndex].disabled) {
-      leftIndex = leftIndex - 1
-    }
-    this.cards[leftIndex].focus()
+    this.move(-1)
   }
 
   focusRandomCard () {
-    const index = this.cards.length
-    let randIndex = Math.floor(Math.random() * index)
-    while (this.cards[randIndex].disabled === true) {
-      randIndex = Math.floor(Math.random() * index)
-      console.log('random:',randIndex)
-    }
-    this.cards[randIndex].focus()
+    const enabled = this.cards.filter(c => !c.disabled)
+    if (enabled.length === 0) return
+    enabled[Math.floor(Math.random() * enabled.length)].focus()
   }
 
   gameComplited (resultCount) {
@@ -287,26 +274,54 @@ export class MemoryGame {
 
   handleGameCompliete (tries, highscoreE) {
     highscoreE.hidden = false
-    const highSCoreHeadLine = document.createElement('h2')
-    highSCoreHeadLine.innerText = 'highsocre'
-    const table = document.createElement('table')
-    const tHeade = document.createElement('th')
-    const tr1 = document.createElement('tr')
-    const tData1 = document.createElement('td')
-    tData1.innerText = '#'
-    const tData2 = document.createElement('td')
-    tData2.innerText = 'number of tries'
-    const tr2 = document.createElement('tr')
-    const tData3 = document.createElement('td')
-    tData1.innerText = '#'
-    const tData4 = document.createElement('td')
-    tData2.innerText = tries
-    tr1.append(tData1, tData2)
-    tr2.append(tData3, tData4)
-    table.append(tr1,tr2)
-    const backToPlay = document.createElement('button')
-    backToPlay.innerText = 'Play again'
-    highscoreE.append(highSCoreHeadLine,table, backToPlay)
+    highscoreE.innerHTML = "" // important: clear old content
+
+    const headline = document.createElement("h2")
+    headline.innerText = "Highscore"
+
+    const table = document.createElement("table")
+
+    // header row
+    const headerTr = document.createElement("tr")
+    const th1 = document.createElement("td")
+    th1.innerText = "#"
+    const th2 = document.createElement("td")
+    th2.innerText = "Number of tries"
+    headerTr.append(th1, th2)
+    table.append(headerTr)
+
+    // rows
+    const entries = Array.isArray(tries) ? tries.entries() : Object.entries(tries)
+
+    let rank = 1
+    for (const entry of entries) {
+      const value = Array.isArray(tries) ? entry[1] : entry[1]
+
+      const tr = document.createElement("tr")
+      const tdRank = document.createElement("td")
+      tdRank.innerText = rank++
+      const tdTries = document.createElement("td")
+      tdTries.innerText = value
+      tr.append(tdRank, tdTries)
+      table.append(tr)
+    }
+
+    const backToPlay = document.createElement("button")
+    backToPlay.innerText = "Play again"
+
+    highscoreE.append(headline, table, backToPlay)
+
+    backToPlay.addEventListener("click", () => {
+      this.AppContentE.innerHTML = ""
+      this.cards = []
+      this.flippedCards = []
+      this.gameFinished = false
+      this.lock = false
+      this.highScoreE.innerHTML = ""
+      this.highScoreE.hidden = true
+      this.resultE.innerHTML = ""
+      this.startGame()
+    })
   }
 
 }
