@@ -3,15 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style/style.css">
     <title>personal Web Desktop</title>
 </head>
 <body>
     <main>
         <div class="desktop" id="desktop">
-            <button id="memory-game"></button>
-            <button id="quiz-game"></button>
-            <button id="chat"></button>
+            <div id="icons">
+                <button id="memory-game" class="desktop-icon" aria-label="Memory game"></button>
+                <button id="quiz-game" class="desktop-icon" aria-label="Quiz game"></button>
+                <button id="chat" class="desktop-icon" aria-label="Chat"></button>
+            </div>
         </div>
     </main>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
