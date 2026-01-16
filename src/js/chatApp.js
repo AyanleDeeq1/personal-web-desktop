@@ -1,74 +1,193 @@
+
+import { WS_URL, API_KEY, WS_CHANNEL } from './chatConfig.js'
 export class ChatApp {
-    constructor () {
-        this.title = 'Chat App'
-        this.ChatAppContentE = document.createElement('div')
-        this.ChatAppContentE.className = 'chat-content-area'
-        this.UserInfoArea = document.createElement('div')
+  constructor () {
+    this.title = 'Chat App'
+    this.ChatAppContentE = document.createElement('div')
+    this.ChatAppContentE.className = 'chat-content-area'
+    this.UserInfoArea = document.createElement('div')
 
-        // user form to provide name
-        this.UserInfoArea.className = 'user-info'
-        this.UserForm = document.createElement('form')
-        this.UserForm.className = 'user-form'
-        this.userNameLabel = document.createElement('label')
-        this.userNameLabel.innerText = 'Provide user name: '
-        this.userNameInput = document.createElement('input')
-        this.submitUserName = document.createElement('button')
-        this.submitUserName.innerText = 'submit'
-        this.UserForm.append(this.userNameLabel, this.userNameInput, this.submitUserName)
-        this.UserInfoArea.appendChild(this.UserForm)
+    // user form to provide name
+    this.UserInfoArea.className = 'user-info'
+    this.UserForm = document.createElement('form')
+    this.UserForm.className = 'user-form'
+    this.userNameLabel = document.createElement('label')
+    this.userNameLabel.innerText = 'Provide user name: '
+    this.userNameInput = document.createElement('input')
+    this.submitUserName = document.createElement('button')
+    this.submitUserName.innerText = 'submit'
+    this.UserForm.append(this.userNameLabel, this.userNameInput, this.submitUserName)
+    this.UserInfoArea.appendChild(this.UserForm)
 
-        // chat header
-        this.chatHeader = document.createElement('div')
-        this.chatHeader.className = 'chat-header'
-        this.statusE = document.createElement('div')
-        this.statusE.className = 'chat-status'
-        // message area where messages displayed
-        this.messageArea = document.createElement('div')
-        this.messageArea.className = 'message-area'
+    // chat header
+    this.chatHeader = document.createElement('div')
+    this.chatHeader.className = 'chat-header'
+    this.statusE = document.createElement('div')
+    this.statusE.className = 'chat-status'
 
-        // user write message here
-        this.inputArea = document.createElement('div')
-        this.inputArea.className = 'input-area'
-        this.inputField = document.createElement('textarea')
-        this.submitBtn = document.createElement('button')
-        
-        this.inputArea.append(this.inputField, this.submitBtn)
-        this.messages = []
-        this.userName = null
-
-
-        this.UserForm.addEventListener('submit', (e) => {
-            e.preventDefault()
-            const n = this.userNameInput.value.trim()
-            localStorage.setItem('userName', n)
-            this.userName = n
-            console.log(e)
-            console.log('cliked')
-            this.renderChat()
-        })
-    }
+    // message area where messages displayed
+    this.messageArea = document.createElement('div')
+    this.messageArea.className = 'message-area'
+    this.senderArea = document.createElement('div')
+    this.senderArea.className = 'sender-area'
+    this.dataArea = document.createElement('div')
+    this.senderName = document.createElement('h4')
+    this.dataArea.className = 'data-area'
+    this.message = document.createElement('p')
+    this.senderArea.append(this.senderName)
+    this.dataArea.append(this.message)
 
 
-    start () {
-        const userName = localStorage.getItem('userName')
-        if (userName === null) {
-            this.renderUSerInfo()
-        } else {
-            this.userName = userName
-            this.renderChat()
+    // user write message here
+    this.inputArea = document.createElement('div')
+    this.inputArea.className = 'input-area'
+    this.inputField = document.createElement('textarea')
+    this.submitBtn = document.createElement('button')
+    // append elemets to input area input
+    this.inputArea.append(this.inputField, this.submitBtn)
+    this.messages = []
+    this.userName = null
+    this.socket = null
+
+    // save username so it persist whe the app is reopened
+    this.UserForm.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const n = this.userNameInput.value.trim()
+      if (!n) return
+      localStorage.setItem('userName', n)
+      this.userName = n
+      this.renderChat()
+    })
+
+    // listen user chat
+    this.submitBtn.addEventListener('click', () => {
+        const data = this.inputField.value.trim()
+        if (!data) return
+        const message = { 
+            'type': 'message',
+            'data': data,
+            'username': this.userName,
+            'channel': WS_CHANNEL,
+            'key': API_KEY
         }
+        const userMessage = JSON.stringify(message)
+        // send message only if the websocket is connected and ready
+        if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+          console.log('server is not ready')
+          return
+        }
+        this.socket.send(userMessage)
+        this.inputField.value = ''
+    })
+  }
 
+  start () {
+    const userName = localStorage.getItem('userName')
+    if (userName === null) {
+      this.renderUSerInfo()
+    } else {
+      this.userName = userName
+      this.renderChat()
+    }
+  }
+
+  renderUSerInfo () {
+    this.ChatAppContentE.innerHTML = ''
+    this.ChatAppContentE.append(this.UserInfoArea)
+  }
+
+  renderChat () {
+    this.ChatAppContentE.innerHTML = ''
+    this.chatHeader.innerHTML = ''
+    this.chatHeader.appendChild(this.statusE)
+    this.ChatAppContentE.append(this.chatHeader, this.messageArea, this.inputArea)
+    this.connect()
+  }
+
+  connect () {
+    this.socket = new WebSocket(WS_URL)
+    this.socket.onopen = () => {
+        console.log('connected')
+        this.statusE.classList.add('online')
     }
 
-    renderUSerInfo () {
-        this.ChatAppContentE.innerHTML = ''
-        this.ChatAppContentE.append(this.UserInfoArea)
+    this.socket.onerror = (err) => {
+        console.log('websocket error: ', err)
+        this.statusE.classList.remove('online')
     }
 
-    renderChat () {
-        this.ChatAppContentE.innerHTML = ''
-        this.chatHeader.innerHTML = ''
-        this.chatHeader.appendChild(this.statusE)
-        this.ChatAppContentE.append(this.chatHeader,this.messageArea, this.inputArea)
+    this.socket.onclose = () => {
+      this.statusE.classList.remove('online')
     }
+
+    this.socket.onmessage = (e) => {
+        const message = JSON.parse(e.data)
+        switch (message.type) {
+            case 'heartbeat':
+                break
+            case 'notification':
+            case 'message':
+              // handle both server notitication and user message the same way.
+                this.handleMessage(message)
+                this.rendermessges()
+                break
+            default:
+                console.log('not know type')
+        }
+    }
+  }
+
+  handleMessage (msg) {
+    const user = msg.username
+    const data = msg.data
+    const userMsg= {
+        'username': user,
+        'data': data
+    }
+    this.messages.push(userMsg)
+  }
+
+  rendermessges () {
+    this.messageArea.innerHTML = ''
+
+    // show latest 20 messages recieved since the app started
+    const latest20 = this.messages.slice(-20)
+
+    for (let i = 0; i < latest20.length; i++) {
+      const msg = latest20[i]
+      const messageRow = document.createElement('div')
+      messageRow.className = 'message-row'
+
+      const senderArea = document.createElement('div')
+      senderArea.className = 'sender-area'
+      const senderName = document.createElement('h4')
+      senderName.innerText = msg.username
+      senderArea.append(senderName)
+
+      const dataArea = document.createElement('div')
+      dataArea.className = 'data-area'
+      const messageText = document.createElement('p')
+      messageText.innerText = msg.data
+      dataArea.append(messageText)
+
+      messageRow.append(senderArea, dataArea)
+      this.messageArea.appendChild(messageRow)
+    }
+    // auto scroll
+    this.messageArea.scrollTop = this.messageArea.scrollHeight
+  }
+
+  // destroy the connection when window closes.
+  destroy () {
+    if (!this.socket) return
+    this.socket.onopen = null
+    this.socket.onmessage = null
+    this.socket.onerror = null
+    this.socket.onclose = null
+
+    if (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING) {
+      this.socket.close(1000, 'chat window closed')
+    }
+    this.socket = null
+  }
 }
