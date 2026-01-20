@@ -6,9 +6,9 @@ export class Window {
     // created the window elements
     this.windowContainer = document.createElement('div')
     this.windowContainer.className = 'window-container'
-    this.windowContainer.draggable = true
     this.titlebar = document.createElement('div')
     this.titlebar.className = 'title-bar'
+    this.titlebar.draggable = true
     this.titleEl = document.createElement('span')
     this.titleEl.innerText = title
     this.closeBtn = document.createElement('button')
@@ -28,7 +28,7 @@ export class Window {
     transparentDragImage.style.position = 'fixed'
     transparentDragImage.style.top = '-1000px'
     document.body.appendChild(transparentDragImage)
-  
+
     this.closeBtn.addEventListener('click', () => {
       this.closeWindow()
     })
@@ -39,7 +39,7 @@ export class Window {
     })
 
     // add drag events
-    this.windowContainer.addEventListener('dragstart', (event) => {
+    this.titlebar.addEventListener('dragstart', (event) => {
       console.log('dragg start')
       event.dataTransfer.setData('text/plain', '')
 
@@ -85,5 +85,10 @@ export class Window {
    */
   setZIndex (num) {
     this.windowContainer.style.zIndex = num
+  }
+
+  addApp (app) {
+    this.windowContentE.innerHTML = ''
+    this.windowContentE.append(app)
   }
 }
