@@ -1,5 +1,16 @@
 import { WS_URL, API_KEY, WS_CHANNEL } from './chatConfig.js'
+const MESSAGE_CACHE_KEY = 'chat_messages'
+/**
+ * ChatApp is a small WebSocket-based chat client UI.
+ * It renders either a username form (first run) or the chat UI,
+ * connects to a WebSocket server, sends messages, and displays
+ * the latest received messages.
+ */
 export class ChatApp {
+  /**
+   * Creates a new ChatApp instance.
+   * Initializes all DOM elements, internal state, and event listeners.
+   */
   constructor () {
     this.title = 'Chat App'
     this.ChatAppContentE = document.createElement('div')
@@ -23,6 +34,8 @@ export class ChatApp {
     this.chatHeader.className = 'chat-header'
     this.statusE = document.createElement('div')
     this.statusE.className = 'chat-status'
+    this.changeUsername = document.createElement('button')
+    this.changeUsername.innerText = 'change username'
 
     // message area where messages displayed
     this.messageArea = document.createElement('div')
@@ -77,8 +90,23 @@ export class ChatApp {
       this.socket.send(userMessage)
       this.inputField.value = ''
     })
+
+    this.changeUsername.addEventListener('click', () => {
+      const input = window.prompt('Provide new username:', this.userName ?? '')
+      if (input === null) return // cancelled
+      const user = input.trim()
+      if (!user) return
+      localStorage.setItem('userName', user)
+      this.userName = user
+    })
   }
 
+  /**
+   * Starts the app:
+   * - Reads username from localStorage
+   * - Renders either the username form or the chat UI
+   * @returns {void}
+   */
   start () {
     const userName = localStorage.getItem('userName')
     if (userName === null) {
@@ -89,19 +117,32 @@ export class ChatApp {
     }
   }
 
+  /**
+   * Renders the username input form.
+   * @returns {void}
+   */
   renderUSerInfo () {
     this.ChatAppContentE.innerHTML = ''
     this.ChatAppContentE.append(this.UserInfoArea)
   }
 
+  /**
+   * Renders the chat UI and initiates the WebSocket connection.
+   * @returns {void}
+   */
   renderChat () {
     this.ChatAppContentE.innerHTML = ''
     this.chatHeader.innerHTML = ''
-    this.chatHeader.appendChild(this.statusE)
+    this.chatHeader.append(this.statusE, this.changeUsername)
     this.ChatAppContentE.append(this.chatHeader, this.messageArea, this.inputArea)
     this.connect()
   }
 
+  /**
+   * Opens a WebSocket connection and registers event handlers
+   * for open/error/close/message.
+   * @returns {void}
+   */
   connect () {
     this.socket = new WebSocket(WS_URL)
     this.socket.onopen = () => {
@@ -132,6 +173,12 @@ export class ChatApp {
     }
   }
 
+  /**
+   * Converts an incoming WebSocket message into a UI message object
+   * and stores it in the messages array.
+   * @param {{username?: string, data?: string}} msg - Incoming message payload.
+   * @returns {void}
+   */
   handleMessage (msg) {
     const user = msg.username
     const msgData = msg.data
@@ -143,6 +190,10 @@ export class ChatApp {
     this.messages.push(userMsg)
   }
 
+  /**
+   * Renders the latest 20 messages to the message area and auto-scrolls to bottom.
+   * @returns {void}
+   */
   rendermessges () {
     this.messageArea.innerHTML = ''
 
@@ -178,7 +229,11 @@ export class ChatApp {
     this.messageArea.scrollTop = this.messageArea.scrollHeight
   }
 
-  // destroy the connection when window closes.
+  /**
+   * Closes the WebSocket connection and removes event handlers.
+   * Call this when the window/app is closing.
+   * @returns {void}
+   */
   destroy () {
     if (!this.socket) return
     this.socket.onopen = null
