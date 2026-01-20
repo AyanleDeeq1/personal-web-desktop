@@ -135,6 +135,17 @@ export class ChatApp {
     this.chatHeader.innerHTML = ''
     this.chatHeader.append(this.statusE, this.changeUsername)
     this.ChatAppContentE.append(this.chatHeader, this.messageArea, this.inputArea)
+
+    // read the cached messages from the local storage
+    const cached = localStorage.getItem(MESSAGE_CACHE_KEY)
+    if (cached) {
+      try {
+        this.messages = JSON.parse(cached)
+        this.rendermessges()
+      } catch {
+        this.messages = []
+      }
+    }
     this.connect()
   }
 
@@ -188,6 +199,11 @@ export class ChatApp {
       time: new Date().toLocaleTimeString()
     }
     this.messages.push(userMsg)
+
+    // cach last 20 messages
+    this.messages = this.messages.slice(-20)
+    // Save to localStorage
+    localStorage.setItem(MESSAGE_CACHE_KEY, JSON.stringify(this.messages))
   }
 
   /**
