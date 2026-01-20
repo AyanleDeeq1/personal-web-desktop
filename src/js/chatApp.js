@@ -1,4 +1,3 @@
-
 import { WS_URL, API_KEY, WS_CHANNEL } from './chatConfig.js'
 export class ChatApp {
   constructor () {
@@ -37,7 +36,6 @@ export class ChatApp {
     this.senderArea.append(this.senderName)
     this.dataArea.append(this.message)
 
-
     // user write message here
     this.inputArea = document.createElement('div')
     this.inputArea.className = 'input-area'
@@ -61,23 +59,23 @@ export class ChatApp {
 
     // listen user chat
     this.submitBtn.addEventListener('click', () => {
-        const data = this.inputField.value.trim()
-        if (!data) return
-        const message = { 
-            'type': 'message',
-            'data': data,
-            'username': this.userName,
-            'channel': WS_CHANNEL,
-            'key': API_KEY
-        }
-        const userMessage = JSON.stringify(message)
-        // send message only if the websocket is connected and ready
-        if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-          console.log('server is not ready')
-          return
-        }
-        this.socket.send(userMessage)
-        this.inputField.value = ''
+      const userMsg = this.inputField.value.trim()
+      if (!userMsg) return
+      const message = {
+        type: 'message',
+        data: userMsg,
+        username: this.userName,
+        channel: WS_CHANNEL,
+        key: API_KEY
+      }
+      const userMessage = JSON.stringify(message)
+      // send message only if the websocket is connected and ready
+      if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+        console.log('server is not ready')
+        return
+      }
+      this.socket.send(userMessage)
+      this.inputField.value = ''
     })
   }
 
@@ -107,13 +105,11 @@ export class ChatApp {
   connect () {
     this.socket = new WebSocket(WS_URL)
     this.socket.onopen = () => {
-        console.log('connected')
-        this.statusE.classList.add('online')
+      this.statusE.classList.add('online')
     }
 
-    this.socket.onerror = (err) => {
-        console.log('websocket error: ', err)
-        this.statusE.classList.remove('online')
+    this.socket.onerror = () => {
+      this.statusE.classList.remove('online')
     }
 
     this.socket.onclose = () => {
@@ -121,28 +117,28 @@ export class ChatApp {
     }
 
     this.socket.onmessage = (e) => {
-        const message = JSON.parse(e.data)
-        switch (message.type) {
-            case 'heartbeat':
-                break
-            case 'notification':
-            case 'message':
-              // handle both server notitication and user message the same way.
-                this.handleMessage(message)
-                this.rendermessges()
-                break
-            default:
-                console.log('not know type')
-        }
+      const message = JSON.parse(e.data)
+      switch (message.type) {
+        case 'heartbeat':
+          break
+        case 'notification':
+        case 'message':
+          // handle both server notitication and user message the same way.
+          this.handleMessage(message)
+          this.rendermessges()
+          break
+        default:
+      }
     }
   }
 
   handleMessage (msg) {
     const user = msg.username
-    const data = msg.data
-    const userMsg= {
-        'username': user,
-        'data': data
+    const msgData = msg.data
+    const userMsg = {
+      username: user,
+      data: msgData,
+      time: new Date().toLocaleTimeString()
     }
     this.messages.push(userMsg)
   }
@@ -162,7 +158,12 @@ export class ChatApp {
       senderArea.className = 'sender-area'
       const senderName = document.createElement('h4')
       senderName.innerText = msg.username
-      senderArea.append(senderName)
+
+      // redender timestamp
+      const timeEl = document.createElement('span')
+      timeEl.className = 'message-time'
+      timeEl.innerText = msg.time
+      senderArea.append(senderName, timeEl)
 
       const dataArea = document.createElement('div')
       dataArea.className = 'data-area'
