@@ -54,8 +54,27 @@ export class ChatApp {
     this.inputArea.className = 'input-area'
     this.inputField = document.createElement('textarea')
     this.submitBtn = document.createElement('button')
+    this.submitBtn.className = 'sumbit-msg'
+
+    // emoji button
+    this.emojiBtn = document.createElement('button')
+    this.emojiBtn.type = 'button'
+    this.emojiBtn.textContent = '😀'
+    this.emojiBtn.className = 'emoji-toggle'
+
+    // Emoji popup panel
+    this.emojiPanel = document.createElement('div')
+    this.emojiPanel.className = 'emoji-panel'
+    this.emojiPanel.style.display = 'none'
+    this.addImagiesAndCreateEmojiBtn()
+    // listen to emoji button
+    this.emojiBtn.addEventListener('click', () => {
+      const isHidden = this.emojiPanel.style.display === 'none'
+      this.emojiPanel.style.display = isHidden ? 'grid' : 'none'
+    })
+
     // append elemets to input area input
-    this.inputArea.append(this.inputField, this.submitBtn)
+    this.inputArea.append(this.inputField, this.emojiBtn, this.emojiPanel, this.submitBtn)
     this.messages = []
     this.userName = null
     this.socket = null
@@ -233,9 +252,18 @@ export class ChatApp {
       senderArea.append(senderName, timeEl)
 
       const dataArea = document.createElement('div')
+      let messageText = null
       dataArea.className = 'data-area'
-      const messageText = document.createElement('p')
-      messageText.innerText = msg.data
+      if (msg.data.includes('```')) {
+        const cleanedMessage = msg.data
+          .replace(/^```[\w-]*\n?/, '')
+          .replace(/```$/, '')
+        messageText = document.createElement('pre')
+        messageText.innerText = cleanedMessage
+      } else {
+        messageText = document.createElement('p')
+        messageText.innerText = msg.data
+      }
       dataArea.append(messageText)
 
       messageRow.append(senderArea, dataArea)
@@ -261,5 +289,26 @@ export class ChatApp {
       this.socket.close(1000, 'chat window closed')
     }
     this.socket = null
+  }
+
+  /**
+   * creates emojis
+   */
+  addImagiesAndCreateEmojiBtn () {
+    const emojis = ['😊', '😂', '🤣', '❤️', '😍', '👍', '🙌', '👌', '😎', '😭', '🤡']
+    for (const emoji of emojis) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.value = emoji
+      btn.className = 'emoji-item'
+      btn.textContent = emoji
+
+      btn.addEventListener('click', () => {
+        this.inputField.value += emoji
+        this.inputField.focus()
+        this.emojiPanel.hidden = true
+      })
+      this.emojiPanel.appendChild(btn)
+    }
   }
 }
