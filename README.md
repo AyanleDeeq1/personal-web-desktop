@@ -59,6 +59,7 @@ Included Apps: **Memory Game**, **Websocket Chat**, and a **Todo APP (F5: an add
    npm run build
 6. Run Production Version
     ```bash
+    npm run http-server dist
         
 
 
