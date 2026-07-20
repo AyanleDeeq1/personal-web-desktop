@@ -1,3 +1,16 @@
-build/
+# Dependencies
 node_modules/
-package-lock.json
+
+# Production build
+dist/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Keep the example environment file
+!.env.example
+
+# Logs
+npm-debug.log*

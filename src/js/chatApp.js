@@ -1,4 +1,4 @@
-import { WS_URL, API_KEY, WS_CHANNEL } from './chatConfig.js'
+import { WS_URL, API_KEY, CHANNEL } from './chatConfig.js'
 const MESSAGE_CACHE_KEY = 'chat_messages'
 /**
  * ChatApp is a small WebSocket-based chat client UI.
